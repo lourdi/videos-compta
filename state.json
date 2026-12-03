@@ -1,3 +1,40 @@
-{"approved": [4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29],
- "published": [1, 4, 5, 6, 7, 8],
- "notes": "Approuvé par Fettah dans le chat le 2026-11-27 (sauf 30 : questions à compléter). Vidéos 2 et 3 FR existent déjà en local seulement."}
+{
+ "approved": [
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  15,
+  16,
+  17,
+  18,
+  19,
+  20,
+  21,
+  22,
+  23,
+  24,
+  25,
+  26,
+  27,
+  28,
+  29
+ ],
+ "published": [
+  1,
+  4,
+  5,
+  6,
+  7,
+  8,
+  10
+ ],
+ "notes": "Approuvé par Fettah dans le chat le 2026-11-27 (sauf 30 : questions à compléter). Vidéos 2 et 3 FR existent déjà en local seulement. Script 9 (G50) ignoré le 2026-12-03 : vidéo de 25,5 s < 30 s minimum."
+}
