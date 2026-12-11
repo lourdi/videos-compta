@@ -16,7 +16,7 @@ déployé par Coolify, rejoint le réseau `supabase_default` (alias `postiz-app`
    Les pages `/privacy` et `/terms` restent sur cPanel (`site/`).
 5. Ouvrir https://postiz.comptable-fettah.dz, créer le compte admin, puis passer `DISABLE_REGISTRATION=true` dans Coolify et redéployer.
 6. Apps développeur : `APPS_DEVELOPPEUR.md` → renseigner les clés dans Coolify → redéployer. Connecter les canaux, `test_api.sh`.
-7. Sauvegarde : cron `0 3 * * * /chemin/postiz/backup.sh` (le dossier `backups/` est ignoré par git).
+7. Sauvegarde : sur le VPS, `bash postiz/installer-sauvegarde.sh` (sauvegarde test + cron 3h, dans ~/postiz-backup/backups, 14 jours conservés). Le dossier `backups/` est ignoré par git.
 
 ## Limites mémoire (compose)
 Postiz 2 Go, Elasticsearch 768 Mo, Temporal 512 Mo, chaque Postgres 256 Mo, Redis 128 Mo (≈3,9 Go au plus), `memswap_limit` = limite (pas de swap).
