@@ -1,7 +1,7 @@
 # Caddy sur l'hôte (apt install caddy). Certificat Let's Encrypt automatique.
 # Remplacer par le vrai sous-domaine (enregistrement DNS A -> IP du VPS).
 # Les pages légales sont servies depuis /var/www/postiz-legal (copier postiz/site/*.html, voir README).
-postiz.EXAMPLE.COM {
+postiz.comptable-fettah.dz {
 	encode gzip
 	request_body {
 		max_size 200MB

@@ -1,6 +1,6 @@
 # Demandes d'apps développeur (à déposer par Fettah, avec ses propres comptes)
 
-Remplacer `https://postiz.EXAMPLE.COM` par l'URL réelle (`POSTIZ_URL`). Les redirections et permissions ci-dessous
+Remplacer `https://postiz.comptable-fettah.dz` par l'URL réelle (`POSTIZ_URL`). Les redirections et permissions ci-dessous
 sont celles du code de Postiz (vérifiées dans `libraries/nestjs-libraries/src/integrations/social/`). Les clés obtenues vont
 dans `postiz/.env` sur le VPS, jamais dans le dépôt.
 
@@ -10,8 +10,8 @@ déjà en ligne en HTTPS avec les pages Politique de confidentialité et Conditi
 ## 1. Meta (Facebook + Instagram) — une seule app → `FACEBOOK_APP_ID` / `FACEBOOK_APP_SECRET`
 - developers.facebook.com → Créer une app → type **Business** (ou « Autre »).
 - Produit **Facebook Login for Business** (ou Facebook Login) : URI de redirection OAuth valides :
-  - `https://postiz.EXAMPLE.COM/integrations/social/facebook`
-  - `https://postiz.EXAMPLE.COM/integrations/social/instagram`
+  - `https://postiz.comptable-fettah.dz/integrations/social/facebook`
+  - `https://postiz.comptable-fettah.dz/integrations/social/instagram`
 - Le compte Instagram doit être **Professionnel** et lié à une **Page Facebook**.
 - Permissions à demander (App Review, « Accès avancé ») :
   - Facebook : `pages_show_list`, `pages_manage_posts`, `pages_read_engagement`, `pages_manage_engagement`, `business_management`, `read_insights`
@@ -29,7 +29,7 @@ déjà en ligne en HTTPS avec les pages Politique de confidentialité et Conditi
 
 ## 2. TikTok — `TIKTOK_CLIENT_ID` / `TIKTOK_CLIENT_SECRET`
 - developers.tiktok.com → Manage apps → Connect an app → produits **Login Kit** et **Content Posting API**.
-- Redirect URI : `https://postiz.EXAMPLE.COM/integrations/social/tiktok`
+- Redirect URI : `https://postiz.comptable-fettah.dz/integrations/social/tiktok`
 - Scopes utilisés par Postiz : `user.info.basic`, `user.info.profile`, `user.info.stats`, `video.list`, `video.publish`, `video.upload`.
 - Domaine/URL à déclarer : le domaine Postiz (vérification de propriété demandée par TikTok).
 - **Audit TikTok** : sans audit, les posts publiés par l'API restent **privés** (visibles de soi seulement). L'audit se demande
@@ -44,7 +44,7 @@ déjà en ligne en HTTPS avec les pages Politique de confidentialité et Conditi
   - activer **YouTube Data API v3** (et **YouTube Analytics API** si on veut les stats)
   - **Écran de consentement OAuth** : type Externe, ajouter son propre compte en « utilisateur test » ;
   - **Identifiants** → ID client OAuth → Application Web → URI de redirection autorisé :
-    `https://postiz.EXAMPLE.COM/integrations/social/youtube`
+    `https://postiz.comptable-fettah.dz/integrations/social/youtube`
 - Scopes demandés par Postiz : `userinfo.profile`, `userinfo.email`, `youtube`, `youtube.force-ssl`, `youtube.readonly`,
   `youtube.upload`, `youtubepartner`, `yt-analytics.readonly`.
 - En mode **Test**, le jeton expire au bout de 7 jours (il faudra se reconnecter) : passer en **Production** et soumettre la
