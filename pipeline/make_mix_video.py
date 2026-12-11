@@ -14,13 +14,13 @@ CARD, WHITE, GREEN, RED, BLUE = (22, 52, 82), (245, 247, 250), (70, 200, 130), (
 SKIN, SKIN_D, HAIR, BLAZER, SHIRT = (236, 190, 150), (214, 160, 122), (38, 28, 30), (30, 52, 86), (245, 247, 250)
 FB = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 F = lambda s: ImageFont.truetype(FB, s)
-cfg = json.load(open(sys.argv[1])); out = sys.argv[2]; scenes = cfg["scenes"]
+cfg = json.load(open(sys.argv[1])); out = sys.argv[2]; scenes = cfg["scenes"]; LANG = cfg.get("lang", "fr"); RTL = LANG == "ar"
 tmp = tempfile.mkdtemp(); SR = 22050; chunks = []; segs = []; pos = 0; times = []
 def add(x):
     global pos; chunks.append(x); pos += len(x)
 add(np.zeros(int(0.4 * SR), dtype=np.int16))
 for i, sc in enumerate(scenes):
-    t = sc["text"]; p = f"{tmp}/l{i}.wav"; tts.synth(t, p)
+    t = sc["text"]; p = f"{tmp}/l{i}.wav"; tts.synth(t, p, lang=LANG)
     w = wave.open(p); sr = w.getframerate(); x = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16); w.close()
     if sr != SR:
         x = np.interp(np.linspace(0, len(x) - 1, int(len(x) * SR / sr)), np.arange(len(x)), x).astype(np.int16)
@@ -125,10 +125,11 @@ def v_list(d, t, a, ph):
         y = y0 + k * step; w = 540 * p
         d.rounded_rectangle([360 - w / 2, y - 32, 360 + w / 2, y + 32], 18, fill=(48, 96, 140))
         if p > 0.85:
-            d.ellipse([112, y - 14, 140, y + 14], fill=GREEN); d.line([(119, y), (125, y + 7)], fill=WHITE, width=4); d.line([(125, y + 7), (134, y - 7)], fill=WHITE, width=4)
+            bx = 580 if RTL else 112
+            d.ellipse([bx, y - 14, bx + 28, y + 14], fill=GREEN); d.line([(bx + 7, y), (bx + 13, y + 7)], fill=WHITE, width=4); d.line([(bx + 13, y + 7), (bx + 22, y - 7)], fill=WHITE, width=4)
             f = F(28)
             while d.textlength(it, font=f) > 440 and f.size > 18: f = F(f.size - 2)
-            d.text((156, y - f.size / 2 - 3), it, font=f, fill=WHITE)
+            d.text((560 - d.textlength(it, font=f) if RTL else 156, y - f.size / 2 - 3), it, font=f, fill=WHITE)
 def v_stat(d, t, a, ph):
     p = ease(t / 0.6); f = F(int(110 * p) + 10)
     big = a["big"]
