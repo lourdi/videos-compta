@@ -38,7 +38,12 @@ Buffer gratuit est limité à 3 canaux ; il continue de publier tant que Postiz 
 ## MISE À JOUR : contexte réel du VPS (prime sur ce qui précède)
 - La VM Oracle existe déjà et héberge **Coolify + Supabase auto-hébergé** + une app sur `app.comptable-fettah.dz` (conteneurs : supabase-*, coolify, ocr-worker, omniroute, rapidocr*, comptable-web-*). 4 vCPU, 23 Go de RAM ; l'OCR ssature le CPU.
 - **Ne rien modifier, arrêter ou supprimer de l'existant.** Commencer par une inspection en lecture seule (architecture, RAM, disque, ports, conteneurs, config Coolify) et rapporter avant d'installer.
-- Coolify possède déjà les ports 80/443 (proxy Traefik) : **ne pas installer Caddy ni nginx**. Déployer Postiz comme application Docker Compose dans Coolify, domaine `postiz.comptable-fettah.dz` (enregistrement DNS A déjà créé), HTTPS géré par Coolify.
-- Adapter `postiz/docker-compose.yaml` pour Coolify (secrets dans les variables d'environnement de Coolify, pas de `ports` publics, noms de conteneurs sans collision, limites de mémoire pour ne pas gêner Supabase). Le `Caddyfile` n'est pas utilisé.
+- **Correction (inspection du 2026-12-11)** : le proxy Traefik de Coolify n'existe pas ; les ports 80/443 sont tenus par `supabase-caddy`
+  (Caddyfile : `/home/ubuntu/supabase-project/volumes/proxy/caddy/Caddyfile`). **Ne donner aucun domaine à Postiz dans Coolify** (Coolify tenterait de lancer Traefik),
+  ne pas installer Caddy/nginx. Modèle suivi : comme `comptable-web`, Postiz rejoint le réseau `supabase_default` (alias `postiz-app`) et un bloc
+  `postiz.comptable-fettah.dz` est ajouté au Caddy de Supabase (`postiz/ajouter-bloc-caddy.sh`, avec sauvegarde et retour arrière). HTTPS = Caddy/Let's Encrypt.
+- Machine : ARM aarch64, ≈7 Go de RAM libres, swap presque plein (rapidocr/rapidocr3 ≈ 12 Go) ; 13 Go de disque libres.
+- `postiz/docker-compose.yaml` est adapté à Coolify (voir `postiz/README.md`) : secrets dans les variables Coolify, pas de `ports`/`container_name`,
+  Elasticsearch supprimé (visibilité SQL), limites de mémoire strictes. Le `Caddyfile` du dossier n'est pas utilisé.
 - Pages légales `/privacy` et `/terms` : hébergées sur cPanel (`public_html/privacy/index.html`, `public_html/terms/index.html`), pas sur le VPS. Source : `postiz/site/`.
 - Les informations d'accès (IP, clé SSH) restent hors du dépôt, dans les notes locales de Fettah.

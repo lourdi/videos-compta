@@ -1,18 +1,28 @@
-# Postiz auto-hébergé — adapté du compose officiel (gitroomhq/postiz-docker-compose).
-# Différences : secrets lus depuis .env (jamais dans le dépôt), ports liés à 127.0.0.1
-# (c'est Caddy qui expose le HTTPS), inscription publique fermée, temporal-admin-tools retiré.
-# Usage : cp .env.example .env && nano .env && docker compose up -d
+# Postiz auto-hébergé — version pour COOLIFY (adaptée de gitroomhq/postiz-docker-compose).
+#
+# Différences avec le compose officiel :
+#  - aucun `ports:` ni `container_name:` (Coolify nomme les conteneurs, rien n'est exposé sur l'hôte) ;
+#  - aucun domaine déclaré dans Coolify : le HTTPS est servi par supabase-caddy, qui route
+#    postiz.comptable-fettah.dz vers l'alias `postiz-app` du réseau supabase_default
+#    (même principe que comptable-web) ;
+#  - secrets = variables d'environnement Coolify (voir .env.example), jamais dans le dépôt ;
+#  - Elasticsearch supprimé : Temporal utilise la visibilité SQL (économise ~1 Go de RAM).
+#    Si Postiz ne démarre pas ainsi, voir README.md (repli Elasticsearch) ;
+#  - limites de mémoire strictes (la VM héberge Supabase + OCR) ; memswap_limit = mem_limit
+#    pour ne pas aggraver le swap ; temporal-ui retiré.
+# Coolify : « Base Directory » = /postiz, fichier = /docker-compose.yaml, aucun domaine.
 services:
   postiz:
     image: ghcr.io/gitroomhq/postiz-app:latest
-    container_name: postiz
-    restart: always
-    env_file: .env
+    restart: unless-stopped
+    mem_limit: 1536m
+    memswap_limit: 1536m
     environment:
       MAIN_URL: ${POSTIZ_URL}
       FRONTEND_URL: ${POSTIZ_URL}
       NEXT_PUBLIC_BACKEND_URL: ${POSTIZ_URL}/api
       BACKEND_INTERNAL_URL: http://localhost:3000
+      JWT_SECRET: ${JWT_SECRET}
       DATABASE_URL: postgresql://postiz-user:${POSTGRES_PASSWORD}@postiz-postgres:5432/postiz-db-local
       REDIS_URL: redis://postiz-redis:6379
       TEMPORAL_ADDRESS: temporal:7233
@@ -23,12 +33,21 @@ services:
       UPLOAD_DIRECTORY: /uploads
       NEXT_PUBLIC_UPLOAD_DIRECTORY: /uploads
       NX_ADD_PLUGINS: 'false'
+      # Apps développeur (laisser vide tant qu'elles ne sont pas créées)
+      FACEBOOK_APP_ID: ${FACEBOOK_APP_ID:-}
+      FACEBOOK_APP_SECRET: ${FACEBOOK_APP_SECRET:-}
+      TIKTOK_CLIENT_ID: ${TIKTOK_CLIENT_ID:-}
+      TIKTOK_CLIENT_SECRET: ${TIKTOK_CLIENT_SECRET:-}
+      YOUTUBE_CLIENT_ID: ${YOUTUBE_CLIENT_ID:-}
+      YOUTUBE_CLIENT_SECRET: ${YOUTUBE_CLIENT_SECRET:-}
     volumes:
       - postiz-config:/config/
       - postiz-uploads:/uploads/
-    ports:
-      - "127.0.0.1:4007:5000"
-    networks: [postiz-network, temporal-network]
+    networks:
+      postiz-internal:
+      temporal-internal:
+      supabase_default:
+        aliases: [postiz-app]
     healthcheck:
       test: ["CMD", "node", "-e", "const r=require('http').get('http://localhost:5000/',res=>process.exit(res.statusCode<500?0:1));r.on('error',()=>process.exit(1));r.setTimeout(4000,()=>{r.destroy();process.exit(1)})"]
       interval: 30s
@@ -42,15 +61,16 @@ services:
 
   postiz-postgres:
     image: postgres:17-alpine
-    container_name: postiz-postgres
-    restart: always
+    restart: unless-stopped
+    mem_limit: 256m
+    memswap_limit: 256m
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_USER: postiz-user
       POSTGRES_DB: postiz-db-local
     volumes:
       - postgres-volume:/var/lib/postgresql/data
-    networks: [postiz-network]
+    networks: [postiz-internal]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postiz-user -d postiz-db-local"]
       interval: 10s
@@ -60,8 +80,10 @@ services:
 
   postiz-redis:
     image: redis:7.2
-    container_name: postiz-redis
-    restart: always
+    restart: unless-stopped
+    mem_limit: 128m
+    memswap_limit: 128m
+    command: ["redis-server", "--maxmemory", "96mb", "--maxmemory-policy", "noeviction"]
     healthcheck:
       test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
       interval: 10s
@@ -70,41 +92,18 @@ services:
       start_period: 5s
     volumes:
       - postiz-redis-data:/data
-    networks: [postiz-network]
+    networks: [postiz-internal]
 
-  # ----- Temporal (requis par Postiz) -----
-  temporal-elasticsearch:
-    container_name: temporal-elasticsearch
-    image: elasticsearch:7.17.27
-    restart: always
-    environment:
-      - cluster.routing.allocation.disk.threshold_enabled=true
-      - cluster.routing.allocation.disk.watermark.low=512mb
-      - cluster.routing.allocation.disk.watermark.high=256mb
-      - cluster.routing.allocation.disk.watermark.flood_stage=128mb
-      - discovery.type=single-node
-      - ES_JAVA_OPTS=-Xms256m -Xmx256m
-      - xpack.security.enabled=false
-    networks: [temporal-network]
-    expose: [9200]
-    healthcheck:
-      test: ["CMD-SHELL", "curl -fsS \"http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s\" || exit 1"]
-      interval: 10s
-      timeout: 10s
-      retries: 10
-      start_period: 60s
-    volumes:
-      - temporal-elasticsearch-data:/usr/share/elasticsearch/data
-
+  # ----- Temporal (requis par Postiz), visibilité SQL, sans Elasticsearch -----
   temporal-postgresql:
-    container_name: temporal-postgresql
     image: postgres:16
-    restart: always
+    restart: unless-stopped
+    mem_limit: 256m
+    memswap_limit: 256m
     environment:
       POSTGRES_PASSWORD: ${TEMPORAL_DB_PASSWORD}
       POSTGRES_USER: temporal
-    networks: [temporal-network]
-    expose: [5432]
+    networks: [temporal-internal]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U temporal"]
       interval: 10s
@@ -115,14 +114,12 @@ services:
       - temporal-postgres-data:/var/lib/postgresql/data
 
   temporal:
-    container_name: temporal
-    restart: always
-    ports:
-      - '127.0.0.1:7233:7233'
     image: temporalio/auto-setup:1.28.1
+    restart: unless-stopped
+    mem_limit: 512m
+    memswap_limit: 512m
     depends_on:
       temporal-postgresql: {condition: service_healthy}
-      temporal-elasticsearch: {condition: service_healthy}
     environment:
       - DB=postgres12
       - DB_PORT=5432
@@ -130,11 +127,8 @@ services:
       - POSTGRES_PWD=${TEMPORAL_DB_PASSWORD}
       - POSTGRES_SEEDS=temporal-postgresql
       - DYNAMIC_CONFIG_FILE_PATH=config/dynamicconfig/development-sql.yaml
-      - ENABLE_ES=true
-      - ES_SEEDS=temporal-elasticsearch
-      - ES_VERSION=v7
       - TEMPORAL_NAMESPACE=default
-    networks: [temporal-network]
+    networks: [temporal-internal]
     healthcheck:
       test: ["CMD", "temporal", "operator", "cluster", "health", "--address", "temporal:7233"]
       interval: 10s
@@ -144,28 +138,15 @@ services:
     volumes:
       - ./dynamicconfig:/etc/temporal/config/dynamicconfig
 
-  temporal-ui:
-    container_name: temporal-ui
-    image: temporalio/ui:2.34.0
-    restart: always
-    environment:
-      - TEMPORAL_ADDRESS=temporal:7233
-      - TEMPORAL_CORS_ORIGINS=http://127.0.0.1:3000
-    networks: [temporal-network]
-    ports:
-      - '127.0.0.1:8080:8080'
-    depends_on:
-      temporal: {condition: service_healthy}
-
 volumes:
   postgres-volume:
   postiz-redis-data:
   postiz-config:
   postiz-uploads:
   temporal-postgres-data:
-  temporal-elasticsearch-data:
 
 networks:
-  postiz-network:
-  temporal-network:
-    name: temporal-network
+  postiz-internal:
+  temporal-internal:
+  supabase_default:
+    external: true
