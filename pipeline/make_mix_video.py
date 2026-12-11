@@ -147,6 +147,15 @@ def character(a, i):
         if mh > 24: d.ellipse([cx - mw // 2, my + mh // 2 - 14, cx + mw // 2, my + mh // 2 + 2], fill=(220, 100, 110))
     return im.crop((0, 90, W, 820)).resize((440, 447), Image.LANCZOS)
 sub_f = F(34)
+C3D = bool(cfg.get("char3d"))
+if C3D:
+    prm = [[round(float(sm[i]), 3), (i % int(3.2 * FPS)) < 4, round(i / FPS, 3)] for i in range(n)]
+    json.dump(prm, open(f"{tmp}/prm.json", "w"))
+    subprocess.run(["node", os.path.join(os.path.dirname(os.path.abspath(__file__)), "render3d.js"), f"{tmp}/prm.json", f"{tmp}/c3d"], check=True,
+                   env={**os.environ, "NODE_PATH": subprocess.check_output(["npm", "root", "-g"], text=True).strip()})
+def char_img(i):
+    if C3D: return Image.open(f"{tmp}/c3d/{i:05d}.png").convert("RGBA").resize((470, 470), Image.LANCZOS)
+    return character(sm[i], i)
 def frame(i):
     t = i / FPS; im = bg.copy(); d = ImageDraw.Draw(im)
     k = max(j for j, (s, e) in enumerate(times) if s <= t + 1e-6) if t >= times[0][0] else 0
@@ -160,7 +169,7 @@ def frame(i):
         L = wrap(d, cur, sub_f, W - 100); hh = len(L) * 46 + 24; y0 = 680
         d.rounded_rectangle([30, y0, W - 30, y0 + hh], 20, fill=(10, 25, 40))
         for q, ln in enumerate(L): d.text(((W - d.textlength(ln, font=sub_f)) / 2, y0 + 12 + q * 46), ln, font=sub_f, fill=WHITE)
-    ch = character(sm[i], i); im.paste(ch, ((W - 440) // 2, 835), ch)
+    ch = char_img(i); im.paste(ch, ((W - ch.width) // 2, 815 if C3D else 835), ch)
     d.rounded_rectangle([60, H - 28, W - 60, H - 18], 5, fill=(40, 75, 110)); d.rounded_rectangle([60, H - 28, 60 + int((W - 120) * i / n), H - 18], 5, fill=GOLD)
     return im
 if "--frame" in sys.argv:
