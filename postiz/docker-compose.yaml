@@ -8,6 +8,7 @@
 #  - secrets = variables d'environnement Coolify (voir .env.example), jamais dans le dépôt ;
 #  - Elasticsearch supprimé : Temporal utilise la visibilité SQL (économise ~1 Go de RAM).
 #    Si Postiz ne démarre pas ainsi, voir README.md (repli Elasticsearch) ;
+#  - pas de fichier dynamicconfig monté (Coolify ne monte pas les chemins relatifs du dépôt) : config Temporal par défaut ;
 #  - limites de mémoire strictes (la VM héberge Supabase + OCR) ; memswap_limit = mem_limit
 #    pour ne pas aggraver le swap ; temporal-ui retiré.
 # Coolify : « Base Directory » = /postiz, fichier = /docker-compose.yaml, aucun domaine.
@@ -126,7 +127,6 @@ services:
       - POSTGRES_USER=temporal
       - POSTGRES_PWD=${TEMPORAL_DB_PASSWORD}
       - POSTGRES_SEEDS=temporal-postgresql
-      - DYNAMIC_CONFIG_FILE_PATH=config/dynamicconfig/development-sql.yaml
       - TEMPORAL_NAMESPACE=default
     networks: [temporal-internal]
     healthcheck:
@@ -135,8 +135,6 @@ services:
       timeout: 5s
       retries: 10
       start_period: 30s
-    volumes:
-      - ./dynamicconfig:/etc/temporal/config/dynamicconfig
 
 volumes:
   postgres-volume:
