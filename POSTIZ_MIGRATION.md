@@ -34,3 +34,11 @@ Buffer gratuit est limité à 3 canaux ; il continue de publier tant que Postiz 
 - Aucun secret (clés API, tokens, .env, clé SSH) dans ce dépôt public.
 - Utilisateur dédié sans mot de passe root, clé SSH propre à cette tâche, pare-feu minimal.
 - Ne rien supprimer sur le VPS sans demande explicite de Fettah.
+
+## MISE À JOUR : contexte réel du VPS (prime sur ce qui précède)
+- La VM Oracle existe déjà et héberge **Coolify + Supabase auto-hébergé** + une app sur `app.comptable-fettah.dz` (conteneurs : supabase-*, coolify, ocr-worker, omniroute, rapidocr*, comptable-web-*). 4 vCPU, 23 Go de RAM ; l'OCR ssature le CPU.
+- **Ne rien modifier, arrêter ou supprimer de l'existant.** Commencer par une inspection en lecture seule (architecture, RAM, disque, ports, conteneurs, config Coolify) et rapporter avant d'installer.
+- Coolify possède déjà les ports 80/443 (proxy Traefik) : **ne pas installer Caddy ni nginx**. Déployer Postiz comme application Docker Compose dans Coolify, domaine `postiz.comptable-fettah.dz` (enregistrement DNS A déjà créé), HTTPS géré par Coolify.
+- Adapter `postiz/docker-compose.yaml` pour Coolify (secrets dans les variables d'environnement de Coolify, pas de `ports` publics, noms de conteneurs sans collision, limites de mémoire pour ne pas gêner Supabase). Le `Caddyfile` n'est pas utilisé.
+- Pages légales `/privacy` et `/terms` : hébergées sur cPanel (`public_html/privacy/index.html`, `public_html/terms/index.html`), pas sur le VPS. Source : `postiz/site/`.
+- Les informations d'accès (IP, clé SSH) restent hors du dépôt, dans les notes locales de Fettah.
