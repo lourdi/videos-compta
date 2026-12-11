@@ -1,0 +1,9 @@
+# Caddy sur l'hôte (apt install caddy). Certificat Let's Encrypt automatique.
+# Remplacer par le vrai sous-domaine (enregistrement DNS A -> IP du VPS).
+postiz.EXAMPLE.COM {
+	encode gzip
+	request_body {
+		max_size 200MB
+	}
+	reverse_proxy 127.0.0.1:4007
+}
