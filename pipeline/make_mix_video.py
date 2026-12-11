@@ -29,9 +29,9 @@ for i, sc in enumerate(scenes):
     for k in range(0, len(ws), 4):
         c = ws[k:k + 4]
         segs.append(((a + (b - a) * done / tot_w) / SR, (a + (b - a) * (done + len(c)) / tot_w) / SR, " ".join(c))); done += len(c)
-    add(np.zeros(int(0.45 * SR), dtype=np.int16))
+    add(np.zeros(int(0.7 * SR), dtype=np.int16))
     times.append((a / SR - (0.4 if i == 0 else 0), pos / SR))
-add(np.zeros(int(0.5 * SR), dtype=np.int16))
+add(np.zeros(int(cfg.get('tail', 0.5) * SR), dtype=np.int16))
 audio = np.concatenate(chunks); total = len(audio) / SR; n = int(total * FPS)
 wp = f"{tmp}/a.wav"
 with wave.open(wp, "wb") as w:
@@ -116,6 +116,36 @@ def v_check(d, t, a, ph):
             if a["ok"] is False: d.line([(325, 435), (395, 505)], fill=WHITE, width=12); d.line([(395, 435), (325, 505)], fill=WHITE, width=12)
             else: d.line([(325, 470), (352, 497)], fill=WHITE, width=12); d.line([(352, 497), (400, 440)], fill=WHITE, width=12)
 VIZ = dict(chips=v_chips, flow=v_flow, equation=v_equation, bars=v_bars, check=v_check)
+
+def v_list(d, t, a, ph):
+    its = a["items"][:5]; y0 = 190 if len(its) > 3 else 215; step = 82 if len(its) > 3 else 100
+    for k, it in enumerate(its):
+        p = ease((t - 0.3 - k * 0.6) / 0.4)
+        if p <= 0: continue
+        y = y0 + k * step; w = 540 * p
+        d.rounded_rectangle([360 - w / 2, y - 32, 360 + w / 2, y + 32], 18, fill=(48, 96, 140))
+        if p > 0.85:
+            d.ellipse([112, y - 14, 140, y + 14], fill=GREEN); d.line([(119, y), (125, y + 7)], fill=WHITE, width=4); d.line([(125, y + 7), (134, y - 7)], fill=WHITE, width=4)
+            f = F(28)
+            while d.textlength(it, font=f) > 440 and f.size > 18: f = F(f.size - 2)
+            d.text((156, y - f.size / 2 - 3), it, font=f, fill=WHITE)
+def v_stat(d, t, a, ph):
+    p = ease(t / 0.6); f = F(int(110 * p) + 10)
+    big = a["big"]
+    while d.textlength(big, font=f) > 560 and f.size > 40: f = F(f.size - 6)
+    ctext(d, 360, 300, big, f, GOLD)
+    if t > 0.7 and a.get("unit"): ctext(d, 360, 400, a["unit"], F(44), WHITE)
+    if t > 1.2 and a.get("cap"):
+        for q, ln in enumerate(wrap(d, a["cap"], F(30), 540)[:3]): ctext(d, 360, 480 + q * 42, ln, F(30), (200, 215, 230))
+def v_card(d, t, a, ph):
+    for r_, c_ in ((150, (40, 80, 120)), (110, (60, 110, 160)), (70, BLUE)):
+        pr = ease((t - 0.15 * (150 - r_) / 40) / 0.5); rr = r_ * pr + 3 * math.sin(t * 3)
+        d.ellipse([360 - rr, 300 - rr, 360 + rr, 300 + rr], fill=c_)
+    ctext(d, 360, 300, a.get("icon", "?"), F(64), WHITE)
+    if t > 0.6:
+        cap = a["cap"]; ws = cap.split(); m = min(len(ws), int((t - 0.6) * 6) + 1)
+        for q, ln in enumerate(wrap(d, " ".join(ws[:m]), F(32), 560)[:3]): ctext(d, 360, 500 + q * 44, ln, F(32), WHITE)
+VIZ.update(list=v_list, stat=v_stat, card=v_card)
 # ---- personnage (canvas transparent 720x820)
 def character(a, i):
     im = Image.new("RGBA", (W, 820), (0, 0, 0, 0)); d = ImageDraw.Draw(im); t = i / FPS
@@ -161,7 +191,9 @@ def frame(i):
     k = max(j for j, (s, e) in enumerate(times) if s <= t + 1e-6) if t >= times[0][0] else 0
     sc = scenes[k]; lt = t - times[k][0]
     d.rounded_rectangle([40, 70, W - 40, 660], 30, fill=CARD)
-    ctext(d, W // 2, 112, sc["title"], F(40), GOLD)
+    tf = F(40)
+    while d.textlength(sc["title"], font=tf) > 560 and tf.size > 24: tf = F(tf.size - 2)
+    ctext(d, W // 2, 112, sc["title"], tf, GOLD)
     d.line([(120, 148), (W - 120, 148)], fill=(60, 100, 140), width=3)
     VIZ[sc["viz"]](d, lt, sc.get("args", {}), 0)
     cur = next((s[2] for s in segs if s[0] - 0.05 <= t <= s[1] + 0.25), "")
