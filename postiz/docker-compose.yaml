@@ -6,8 +6,8 @@
 #    postiz.comptable-fettah.dz vers l'alias `postiz-app` du réseau supabase_default
 #    (même principe que comptable-web) ;
 #  - secrets = variables d'environnement Coolify (voir .env.example), jamais dans le dépôt ;
-#  - Elasticsearch supprimé : Temporal utilise la visibilité SQL (économise ~1 Go de RAM).
-#    Si Postiz ne démarre pas ainsi, voir README.md (repli Elasticsearch) ;
+#  - Elasticsearch REQUIS : Postiz crée plus de 3 attributs de recherche « Text »,
+#    ce que la visibilité SQL de Temporal refuse (testé le 2026-12-11) ; ES plafonné à 768 Mo ;
 #  - pas de fichier dynamicconfig monté (Coolify ne monte pas les chemins relatifs du dépôt) : config Temporal par défaut ;
 #  - limites de mémoire strictes (la VM héberge Supabase + OCR) ; memswap_limit = mem_limit
 #    pour ne pas aggraver le swap ; temporal-ui retiré.
@@ -16,8 +16,8 @@ services:
   postiz:
     image: ghcr.io/gitroomhq/postiz-app:latest
     restart: unless-stopped
-    mem_limit: 1536m
-    memswap_limit: 1536m
+    mem_limit: 2048m
+    memswap_limit: 2048m
     environment:
       MAIN_URL: ${POSTIZ_URL}
       FRONTEND_URL: ${POSTIZ_URL}
@@ -95,7 +95,30 @@ services:
       - postiz-redis-data:/data
     networks: [postiz-internal]
 
-  # ----- Temporal (requis par Postiz), visibilité SQL, sans Elasticsearch -----
+  # ----- Temporal (requis par Postiz) avec Elasticsearch pour la visibilité -----
+  temporal-elasticsearch:
+    image: elasticsearch:7.17.27
+    restart: unless-stopped
+    mem_limit: 768m
+    memswap_limit: 768m
+    environment:
+      - cluster.routing.allocation.disk.threshold_enabled=true
+      - cluster.routing.allocation.disk.watermark.low=512mb
+      - cluster.routing.allocation.disk.watermark.high=256mb
+      - cluster.routing.allocation.disk.watermark.flood_stage=128mb
+      - discovery.type=single-node
+      - ES_JAVA_OPTS=-Xms256m -Xmx256m
+      - xpack.security.enabled=false
+    networks: [temporal-internal]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS \"http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s\" || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+    volumes:
+      - temporal-elasticsearch-data:/usr/share/elasticsearch/data
+
   temporal-postgresql:
     image: postgres:16
     restart: unless-stopped
@@ -121,12 +144,16 @@ services:
     memswap_limit: 512m
     depends_on:
       temporal-postgresql: {condition: service_healthy}
+      temporal-elasticsearch: {condition: service_healthy}
     environment:
       - DB=postgres12
       - DB_PORT=5432
       - POSTGRES_USER=temporal
       - POSTGRES_PWD=${TEMPORAL_DB_PASSWORD}
       - POSTGRES_SEEDS=temporal-postgresql
+      - ENABLE_ES=true
+      - ES_SEEDS=temporal-elasticsearch
+      - ES_VERSION=v7
       - TEMPORAL_NAMESPACE=default
     networks: [temporal-internal]
     healthcheck:
@@ -142,6 +169,7 @@ volumes:
   postiz-config:
   postiz-uploads:
   temporal-postgres-data:
+  temporal-elasticsearch-data:
 
 networks:
   postiz-internal:

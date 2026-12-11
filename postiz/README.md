@@ -19,12 +19,11 @@ déployé par Coolify, rejoint le réseau `supabase_default` (alias `postiz-app`
 7. Sauvegarde : cron `0 3 * * * /chemin/postiz/backup.sh` (le dossier `backups/` est ignoré par git).
 
 ## Limites mémoire (compose)
-Postiz 1,5 Go, Temporal 512 Mo, chaque Postgres 256 Mo, Redis 128 Mo (≈2,8 Go), `memswap_limit` = limite (pas de swap).
+Postiz 2 Go, Elasticsearch 768 Mo, Temporal 512 Mo, chaque Postgres 256 Mo, Redis 128 Mo (≈3,9 Go au plus), `memswap_limit` = limite (pas de swap).
 
-## Repli si Temporal sans Elasticsearch échoue
-Symptôme : Postiz boucle sur des erreurs « search attribute » / Temporal. Ajouter au compose un service `temporal-elasticsearch`
-(`elasticsearch:7.17.27`, `discovery.type=single-node`, `xpack.security.enabled=false`, `ES_JAVA_OPTS=-Xms256m -Xmx256m`, `mem_limit: 640m`)
-et au service `temporal` : `ENABLE_ES=true`, `ES_SEEDS=temporal-elasticsearch`, `ES_VERSION=v7`, `depends_on` correspondant.
+## Elasticsearch (requis)
+Test du 2026-12-11 : avec la visibilité SQL de Temporal, le backend Postiz refuse de démarrer
+(« cannot have more than 3 search attribute of type Text »). Le compose inclut donc `temporal-elasticsearch` (heap 256 Mo, limite 768 Mo).
 
 ## Retour arrière
 Caddy : `cp -p <Caddyfile.bak-…> Caddyfile && docker exec supabase-caddy caddy reload --config /etc/caddy/Caddyfile`.

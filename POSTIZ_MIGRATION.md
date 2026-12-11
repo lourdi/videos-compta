@@ -44,6 +44,6 @@ Buffer gratuit est limité à 3 canaux ; il continue de publier tant que Postiz 
   `postiz.comptable-fettah.dz` est ajouté au Caddy de Supabase (`postiz/ajouter-bloc-caddy.sh`, avec sauvegarde et retour arrière). HTTPS = Caddy/Let's Encrypt.
 - Machine : ARM aarch64, ≈7 Go de RAM libres, swap presque plein (rapidocr/rapidocr3 ≈ 12 Go) ; 13 Go de disque libres.
 - `postiz/docker-compose.yaml` est adapté à Coolify (voir `postiz/README.md`) : secrets dans les variables Coolify, pas de `ports`/`container_name`,
-  Elasticsearch supprimé (visibilité SQL), limites de mémoire strictes. Le `Caddyfile` du dossier n'est pas utilisé.
+  Elasticsearch plafonné (768 Mo, requis par Postiz), limites de mémoire strictes. Le `Caddyfile` du dossier n'est pas utilisé.
 - Pages légales `/privacy` et `/terms` : hébergées sur cPanel (`public_html/privacy/index.html`, `public_html/terms/index.html`), pas sur le VPS. Source : `postiz/site/`.
 - Les informations d'accès (IP, clé SSH) restent hors du dépôt, dans les notes locales de Fettah.
