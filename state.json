@@ -41,5 +41,28 @@
   14,
   15
  ],
- "notes": "Approuvé par Fettah dans le chat le 2026-11-27 (sauf 30 : questions à compléter). Vidéos 2 et 3 FR existent déjà en local seulement. Script 9 (G50) ignoré le 2026-12-03 : vidéo de 25,5 s < 30 s minimum. 2026-12-11 : vidéos 9 et 15-29 régénérées en style 3D (personnage + infographies), prêtes dans le dépôt ; 15 publiée. Script 9 : 30,1 s en 3D, donc publiable."
+ "notes": "Approuvé par Fettah dans le chat le 2026-11-27 (sauf 30 : questions à compléter). Vidéos 2 et 3 FR existent déjà en local seulement. Script 9 (G50) ignoré le 2026-12-03 : vidéo de 25,5 s < 30 s minimum. 2026-12-11 : vidéos 9 et 15-29 régénérées en style 3D (personnage + infographies), prêtes dans le dépôt ; 15 publiée. Script 9 : 30,1 s en 3D, donc publiable. 2026-12-11 : série darja (15 scripts) validée par Fettah dans le chat ; vidéo 1 darja publiée.",
+ "darja": {
+  "approved": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15
+  ],
+  "published": [
+   1
+  ],
+  "doc": "373ee297-6dc5-404e-a204-a17d98ddb979"
+ }
 }
