@@ -155,6 +155,10 @@ services:
       - ES_SEEDS=temporal-elasticsearch
       - ES_VERSION=v7
       - TEMPORAL_NAMESPACE=default
+      # Coolify ajoute un 2e réseau à chaque service : sans ceci, Temporal n'écoute que sur une des deux
+      # adresses et Postiz peut essayer l'autre (connexion refusée, API en 502, panne du 2026-12-24).
+      - BIND_ON_IP=0.0.0.0
+      - TEMPORAL_ADDRESS=127.0.0.1:7233
     networks: [temporal-internal]
     healthcheck:
       test: ["CMD", "temporal", "operator", "cluster", "health", "--address", "temporal:7233"]
